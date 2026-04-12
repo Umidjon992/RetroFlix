@@ -26,7 +26,6 @@
 | :--- | :--- |
 | **React / Next.js** | Core Application Architecture |
 | **Tailwind CSS** | Modern Styling & Retro Aesthetics |
-| **TMDB API** | Real-time Movie Database Integration |
 | **Vercel** | Edge Network Deployment |
 | **Framer Motion** | Cinematic Animations |
 
@@ -58,12 +57,7 @@ Experience the project on your local machine:
     ```bash
     npm install
     ```
-4.  **Set up Environment Variables:**
-    Create a `.env.local` file and add your TMDB API Key:
-    ```env
-    NEXT_PUBLIC_TMDB_API_KEY=your_api_key_here
-    ```
-5.  **Run the development server:**
+4.  **Run the development server:**
     ```bash
     npm run dev
     ```
