@@ -1,39 +1,27 @@
-"use client"
-
 import Link from "next/link"
-import { useState, useEffect } from "react"
+import { Film } from "lucide-react"
+import { LogoMark } from "@/components/Logo"
+
+export const metadata = {
+  title: "Страница не найдена",
+}
 
 export default function NotFound() {
-  const [isDarkTheme, setIsDarkTheme] = useState(true)
-
-  useEffect(() => {
-    try {
-      const theme = localStorage.getItem("retroflixTheme")
-      setIsDarkTheme(theme === "dark")
-    } catch (error) {
-      console.error("Error loading theme:", error)
-    }
-  }, [])
-
   return (
-    <div
-      className={`min-h-screen flex items-center justify-center ${
-        isDarkTheme ? "bg-gray-900 text-gray-100" : "bg-gray-50 text-gray-900"
-      }`}
-    >
-      <div className="text-center">
-        <div className="text-8xl mb-6">🎭</div>
-        <h1 className="text-4xl font-bold mb-4">404</h1>
-        <h2 className="text-2xl mb-6">Страница не найдена</h2>
-        <p className="text-lg mb-8 text-gray-500">Кажется, эта страница ушла в архив вместе с классическими фильмами</p>
-        <Link
-          href="/catalog"
-          className="inline-flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors duration-300 shadow-lg focus:outline-none focus:ring-2 focus:ring-red-500"
-        >
-          <span className="text-xl">🎬</span>
-          <span>Вернуться к каталогу</span>
-        </Link>
-      </div>
-    </div>
+    <main className="film-grain flex min-h-screen flex-col items-center justify-center px-6 text-center">
+      <LogoMark className="mb-6 h-20 w-20" />
+      <p className="font-display text-7xl text-primary sm:text-8xl">404</p>
+      <h1 className="mt-2 text-3xl sm:text-4xl">Страница не найдена</h1>
+      <p className="mt-4 max-w-md text-muted-foreground">
+        Кажется, эта страница ушла в архив вместе с классическими фильмами.
+      </p>
+      <Link
+        href="/catalog"
+        className="mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 transition-transform duration-200 hover:scale-105"
+      >
+        <Film className="h-4 w-4" aria-hidden="true" />
+        Вернуться в каталог
+      </Link>
+    </main>
   )
 }

@@ -1,147 +1,132 @@
 "use client"
 
-import { useEffect, useCallback, useRef } from "react"
+import { useEffect, useRef } from "react"
+import { ExternalLink, X } from "lucide-react"
+import { toEmbedUrl, toWatchUrl } from "@/lib/movie"
 
-export default function TrailerModal({ isOpen, trailerUrl, onClose }) {
-  const modalRef = useRef(null)
-  const previousFocusRef = useRef(null)
-
-  const handleKeyDown = useCallback(
-    (e) => {
-      if (e.key === "Escape") {
-        e.preventDefault()
-        onClose()
-      }
-
-      // Trap focus within modal
-      if (e.key === "Tab" && modalRef.current) {
-        const focusableElements = modalRef.current.querySelectorAll(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-        )
-        const firstElement = focusableElements[0]
-        const lastElement = focusableElements[focusableElements.length - 1]
-
-        if (e.shiftKey) {
-          if (document.activeElement === firstElement) {
-            e.preventDefault()
-            lastElement?.focus()
-          }
-        } else {
-          if (document.activeElement === lastElement) {
-            e.preventDefault()
-            firstElement?.focus()
-          }
-        }
-      }
-    },
-    [onClose],
-  )
-
-  const handleBackdropClick = useCallback(
-    (e) => {
-      if (e.target === e.currentTarget) {
-        onClose()
-      }
-    },
-    [onClose],
-  )
+// Окно с трейлером. movie = null — окно закрыто.
+export default function TrailerModal({ movie, onClose }) {
+  const dialogRef = useRef(null)
+  const closeRef = useRef(null)
+  const onCloseRef = useRef(onClose)
 
   useEffect(() => {
-    if (isOpen) {
-      // Сохраняем текущий фокус
-      previousFocusRef.current = document.activeElement
+    onCloseRef.current = onClose
+  }, [onClose])
 
-      // Предотвращаем скролл страницы
-      const originalStyle = window.getComputedStyle(document.body).overflow
-      const originalPaddingRight = document.body.style.paddingRight
-      const scrollBarWidth = window.innerWidth - document.documentElement.clientWidth
+  const isOpen = Boolean(movie)
 
-      document.body.style.overflow = "hidden"
-      document.body.style.paddingRight = `${scrollBarWidth}px`
+  useEffect(() => {
+    if (!isOpen) return
 
-      // Добавляем обработчик клавиатуры
-      document.addEventListener("keydown", handleKeyDown)
+    const previousFocus = document.activeElement
+    const originalOverflow = document.body.style.overflow
+    const originalPaddingRight = document.body.style.paddingRight
+    const scrollBarWidth = window.innerWidth - document.documentElement.clientWidth
 
-      // Фокус на модальном окне
-      setTimeout(() => {
-        if (modalRef.current) {
-          const closeButton = modalRef.current.querySelector('button[aria-label="Закрыть трейлер"]')
-          closeButton?.focus()
-        }
-      }, 100)
+    // Блокируем прокрутку страницы под окном
+    document.body.style.overflow = "hidden"
+    if (scrollBarWidth > 0) document.body.style.paddingRight = `${scrollBarWidth}px`
 
-      return () => {
-        document.body.style.overflow = originalStyle
-        document.body.style.paddingRight = originalPaddingRight
-        document.removeEventListener("keydown", handleKeyDown)
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault()
+        onCloseRef.current?.()
+        return
+      }
 
-        // Возвращаем фокус
-        if (previousFocusRef.current && typeof previousFocusRef.current.focus === "function") {
-          previousFocusRef.current.focus()
+      // Удерживаем фокус внутри окна
+      if (e.key === "Tab" && dialogRef.current) {
+        const focusable = dialogRef.current.querySelectorAll("button, [href], iframe")
+        if (focusable.length === 0) return
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
         }
       }
     }
-  }, [isOpen, handleKeyDown])
+
+    document.addEventListener("keydown", handleKeyDown)
+    closeRef.current?.focus()
+
+    return () => {
+      document.body.style.overflow = originalOverflow
+      document.body.style.paddingRight = originalPaddingRight
+      document.removeEventListener("keydown", handleKeyDown)
+      if (previousFocus && typeof previousFocus.focus === "function") previousFocus.focus()
+    }
+  }, [isOpen])
 
   if (!isOpen) return null
 
+  const embedUrl = toEmbedUrl(movie.trailer)
+  const watchUrl = toWatchUrl(movie.trailer)
+
   return (
     <div
-      ref={modalRef}
-      className="fixed inset-0 bg-black/85 flex justify-center items-center z-30 p-3 sm:p-4"
-      onClick={handleBackdropClick}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="trailer-title"
-      aria-describedby="trailer-description"
+      className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm sm:p-6"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose?.()
+      }}
     >
-      <div className="relative w-full max-w-[95vw] sm:max-w-[90vw] max-h-[80vh]">
-        <button
-          onClick={onClose}
-          className="absolute -top-12 right-0 sm:-top-14 sm:-right-4 text-2xl sm:text-3xl lg:text-4xl text-white cursor-pointer select-none font-bold transition-all duration-300 hover:text-red-500 hover:scale-110 z-40 w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center bg-black/50 rounded-full focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-black"
-          aria-label="Закрыть трейлер"
-          type="button"
-        >
-          ×
-        </button>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="trailer-title"
+        className="animate-slide-up w-full max-w-5xl overflow-hidden rounded-2xl border border-white/10 bg-[#16110d] text-[#f3ead9] shadow-2xl"
+      >
+        <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5">
+          <h2 id="trailer-title" className="truncate text-lg sm:text-xl">
+            {movie.title}
+            <span className="ml-2 font-sans text-sm text-white/50">трейлер</span>
+          </h2>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={() => onClose?.()}
+            aria-label="Закрыть трейлер"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-primary"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
 
-        {trailerUrl ? (
-          <div className="relative">
+        <div className="aspect-video w-full bg-black">
+          {embedUrl ? (
             <iframe
-              src={trailerUrl}
-              className="w-full h-64 sm:h-80 md:h-96 lg:h-[500px] rounded-lg shadow-2xl bg-black"
-              frameBorder="0"
+              src={`${embedUrl}?autoplay=1&rel=0`}
+              className="h-full w-full"
+              title={`Трейлер: ${movie.title}`}
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              referrerPolicy="strict-origin-when-cross-origin"
               allowFullScreen
-              allow="autoplay; encrypted-media"
-              title="Трейлер фильма"
-              id="trailer-title"
-              loading="lazy"
             />
-            <div id="trailer-description" className="sr-only">
-              Видео трейлер фильма. Используйте Escape для закрытия.
+          ) : (
+            <div className="flex h-full items-center justify-center p-6 text-center text-white/70" role="alert">
+              Для этого фильма трейлер пока не добавлен.
             </div>
-          </div>
-        ) : (
-          <div className="w-full h-64 sm:h-80 md:h-96 lg:h-[500px] bg-gray-800 rounded-lg flex items-center justify-center">
-            <div className="text-white text-center" role="alert">
-              <div className="text-4xl mb-4" aria-hidden="true">
-                ⚠️
-              </div>
-              <h2 id="trailer-title" className="text-xl font-bold mb-2">
-                Ошибка загрузки трейлера
-              </h2>
-              <p id="trailer-description" className="mb-4">
-                Не удалось загрузить видео. Проверьте подключение к интернету.
-              </p>
-              <button
-                onClick={onClose}
-                className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-                type="button"
-              >
-                Закрыть
-              </button>
-            </div>
-          </div>
+          )}
+        </div>
+
+        {watchUrl && (
+          <p className="px-4 py-3 text-sm text-white/60 sm:px-5">
+            Видео не воспроизводится?{" "}
+            <a
+              href={watchUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-[#f4b942] underline-offset-4 hover:underline"
+            >
+              Открыть на YouTube
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          </p>
         )}
       </div>
     </div>

@@ -1,17 +1,21 @@
 "use client"
 
-import { useState, useEffect, useCallback, useRef } from "react"
-import Link from "next/link"
-import LoadingSpinner from "@/components/LoadingSpinner"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { Check, CircleCheck, CircleX, Crown, Gem, Info, KeyRound, Plus, Popcorn, Rocket, Star, X } from "lucide-react"
+import Footer from "@/components/Footer"
+import SiteHeader from "@/components/SiteHeader"
+import { KEYS, useFlag, useHydrated, usePlan, useStoredValue, writeStored } from "@/lib/store"
 
+// Промокоды подписок
 const subscriptionCodes = {
   BASIC2025: "basic",
   MEDIUM2025: "medium",
   PRO2025: "pro",
 }
 
+// Секретные промокоды-пасхалки
 const secretCodes = {
-  "1488MEAT": "secret",
+  MEAT: "secret",
   AMERICA: "secret",
   YAGOOD: "secret",
   NIGHT: "secret",
@@ -22,36 +26,36 @@ const secretCodes = {
   "I AM ABSALUTE": "rainbow",
 }
 
+// Доступны только после входа администратора
 const adminCodes = {
   ULTRA2025: "ultra",
-  ADMIN1488: "ultra",
+  ADMIN2025: "ultra",
 }
+
+const ADMIN_PASSWORD = "ultra2025"
 
 const subscriptionPlans = {
   basic: {
     name: "Basic",
     price: "Бесплатно",
     features: ["Просмотр трейлеров", "Добавление в избранное", "Базовый каталог"],
-    icon: "🆓",
-    color: "from-gray-500 to-gray-600",
+    icon: Popcorn,
   },
   medium: {
     name: "Medium",
-    price: "299₽/мес",
+    price: "299 ₽/мес",
     features: ["Все функции Basic", "Просмотр фильмов", "HD качество", "Без рекламы"],
-    icon: "⭐",
-    color: "from-blue-500 to-blue-600",
+    icon: Star,
   },
   pro: {
     name: "Pro",
-    price: "499₽/мес",
+    price: "499 ₽/мес",
     features: ["Все функции Medium", "4K качество", "Эксклюзивный контент", "Скачивание фильмов"],
-    icon: "👑",
-    color: "from-purple-500 to-purple-600",
+    icon: Crown,
   },
   ultra: {
     name: "Ultra",
-    price: "999₽/мес",
+    price: "999 ₽/мес",
     features: [
       "Все функции Pro",
       "8K качество",
@@ -60,638 +64,428 @@ const subscriptionPlans = {
       "Подарки от RetroFlix",
       "Приоритетная поддержка",
     ],
-    icon: "🚀",
-    color: "from-yellow-400 to-yellow-600",
+    icon: Rocket,
   },
 }
 
+const MESSAGE_STYLES = {
+  success: { icon: CircleCheck, className: "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+  error: { icon: CircleX, className: "border-destructive/40 bg-destructive/10 text-destructive" },
+  info: { icon: Info, className: "border-accent/40 bg-accent/10 text-accent" },
+}
+
+function CodeChip({ code, hint, onPick }) {
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => onPick(code)}
+        title="Подставить промокод в поле"
+        className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm font-semibold transition-colors hover:border-primary hover:text-primary"
+      >
+        {code}
+      </button>
+      <p className="mt-1 text-center text-xs text-muted-foreground">{hint}</p>
+    </div>
+  )
+}
+
 export default function SubscriptionPage() {
-  const [currentPlan, setCurrentPlan] = useState("basic")
+  const hydrated = useHydrated()
+  const { plan: currentPlan, setPlan } = usePlan()
+  const isAdmin = useFlag(KEYS.admin)
+  const isRainbow = useFlag(KEYS.rainbow)
+  const showClicker = useFlag(KEYS.clicker)
+  const clickCount = Number.parseInt(useStoredValue(KEYS.clickCount, "0"), 10) || 0
+
   const [promoCode, setPromoCode] = useState("")
-  const [message, setMessage] = useState("")
-  const [isDarkTheme, setIsDarkTheme] = useState(true)
-  const [isLoading, setIsLoading] = useState(true)
+  const [message, setMessage] = useState(null)
   const [showAdminModal, setShowAdminModal] = useState(false)
-  const [adminCode, setAdminCode] = useState("")
+  const [adminPassword, setAdminPassword] = useState("")
+  const [adminError, setAdminError] = useState("")
   const [showSecretModal, setShowSecretModal] = useState(false)
-  const [showClicker, setShowClicker] = useState(false)
-  const [clickCount, setClickCount] = useState(0)
-  const [isRainbow, setIsRainbow] = useState(false)
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false)
-  const [showUltraPlan, setShowUltraPlan] = useState(false)
   const messageTimeoutRef = useRef(null)
-  const mountedRef = useRef(true)
 
+  useEffect(() => () => clearTimeout(messageTimeoutRef.current), [])
+
+  // Закрытие модальных окон по Escape
   useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-      if (messageTimeoutRef.current) {
-        clearTimeout(messageTimeoutRef.current)
+    if (!showAdminModal && !showSecretModal) return
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setShowAdminModal(false)
+        setShowSecretModal(false)
       }
     }
-  }, [])
+    document.addEventListener("keydown", handleKeyDown)
+    return () => document.removeEventListener("keydown", handleKeyDown)
+  }, [showAdminModal, showSecretModal])
 
-  useEffect(() => {
-    const loadInitialData = async () => {
-      try {
-        // Симуляция загрузки подписок
-        await new Promise((resolve) => setTimeout(resolve, 1000))
-
-        const [savedTheme, savedPlan, savedClicker, savedRainbow, savedClickCount, savedAdmin] = await Promise.all([
-          new Promise((resolve) => {
-            try {
-              const theme = localStorage.getItem("retroflixTheme")
-              resolve(theme || "dark")
-            } catch {
-              resolve("dark")
-            }
-          }),
-          new Promise((resolve) => {
-            try {
-              const plan = localStorage.getItem("retroflixPlan")
-              resolve(plan || "basic")
-            } catch {
-              resolve("basic")
-            }
-          }),
-          new Promise((resolve) => {
-            try {
-              const clicker = localStorage.getItem("retroflixClicker")
-              resolve(clicker === "true")
-            } catch {
-              resolve(false)
-            }
-          }),
-          new Promise((resolve) => {
-            try {
-              const rainbow = localStorage.getItem("retroflixRainbow")
-              resolve(rainbow === "true")
-            } catch {
-              resolve(false)
-            }
-          }),
-          new Promise((resolve) => {
-            try {
-              const count = localStorage.getItem("retroflixClickCount")
-              resolve(Number.parseInt(count) || 0)
-            } catch {
-              resolve(0)
-            }
-          }),
-          new Promise((resolve) => {
-            try {
-              const admin = localStorage.getItem("retroflixAdmin")
-              resolve(admin === "true")
-            } catch {
-              resolve(false)
-            }
-          }),
-        ])
-
-        if (mountedRef.current) {
-          setIsDarkTheme(savedTheme === "dark")
-          setCurrentPlan(savedPlan)
-          setShowClicker(savedClicker)
-          setIsRainbow(savedRainbow)
-          setClickCount(savedClickCount)
-          setIsAdminAuthenticated(savedAdmin)
-          setShowUltraPlan(savedAdmin || savedPlan === "ultra")
-        }
-      } catch (error) {
-        console.error("Error loading settings:", error)
-      } finally {
-        if (mountedRef.current) {
-          setIsLoading(false)
-        }
-      }
-    }
-
-    loadInitialData()
-  }, [])
-
-  const showMessage = useCallback((msg) => {
-    if (!mountedRef.current) return
-
-    setMessage(msg)
-
-    if (messageTimeoutRef.current) {
-      clearTimeout(messageTimeoutRef.current)
-    }
-
-    messageTimeoutRef.current = setTimeout(() => {
-      if (mountedRef.current) {
-        setMessage("")
-      }
-    }, 3000)
+  const showMessage = useCallback((type, text) => {
+    setMessage({ type, text })
+    clearTimeout(messageTimeoutRef.current)
+    messageTimeoutRef.current = setTimeout(() => setMessage(null), 4000)
   }, [])
 
   const activateCode = useCallback(() => {
-    const trimmedCode = promoCode.trim().toUpperCase()
+    const code = promoCode.trim().toUpperCase()
 
-    if (!trimmedCode) {
-      showMessage("❌ Введите промокод.")
+    if (!code) {
+      showMessage("error", "Введите промокод.")
       return
     }
 
-    // Проверяем обычные коды подписок
-    const plan = subscriptionCodes[trimmedCode]
-    if (plan && subscriptionPlans[plan]) {
-      try {
-        setCurrentPlan(plan)
-        localStorage.setItem("retroflixPlan", plan)
-        showMessage(`✅ Подписка ${subscriptionPlans[plan].name} успешно активирована!`)
-        setPromoCode("")
-      } catch (error) {
-        console.error("Error saving plan:", error)
-        showMessage("❌ Ошибка при сохранении подписки.")
-      }
+    const plan = subscriptionCodes[code] || (isAdmin ? adminCodes[code] : undefined)
+    if (plan) {
+      setPlan(plan)
+      setPromoCode("")
+      showMessage("success", `Подписка ${subscriptionPlans[plan].name} успешно активирована!`)
       return
     }
 
-    // Проверяем админ коды (только если админ авторизован)
-    if (isAdminAuthenticated) {
-      const adminPlan = adminCodes[trimmedCode]
-      if (adminPlan && subscriptionPlans[adminPlan]) {
-        try {
-          setCurrentPlan(adminPlan)
-          localStorage.setItem("retroflixPlan", adminPlan)
-          showMessage(`🚀 Подписка ${subscriptionPlans[adminPlan].name} успешно активирована!`)
-          setPromoCode("")
-        } catch (error) {
-          console.error("Error saving admin plan:", error)
-          showMessage("❌ Ошибка при сохранении подписки.")
-        }
-        return
-      }
+    const secret = secretCodes[code]
+    if (secret === "secret") {
+      setShowSecretModal(true)
+      setPromoCode("")
+      return
     }
-
-    // Проверяем секретные коды
-    const secretType = secretCodes[trimmedCode]
-    if (secretType) {
-      if (secretType === "secret") {
-        setShowSecretModal(true)
-        setPromoCode("")
-      } else if (secretType === "clicker") {
-        setShowClicker(true)
-        localStorage.setItem("retroflixClicker", "true")
-        showMessage("🎮 Кликер активирован!")
-        setPromoCode("")
-      } else if (secretType === "rainbow") {
-        setIsRainbow(true)
-        localStorage.setItem("retroflixRainbow", "true")
-        showMessage("🌈 Радужный режим активирован!")
-        setPromoCode("")
-      }
+    if (secret === "clicker") {
+      writeStored(KEYS.clicker, "true")
+      setPromoCode("")
+      showMessage("info", "Кликер активирован!")
+      return
+    }
+    if (secret === "rainbow") {
+      writeStored(KEYS.rainbow, "true")
+      setPromoCode("")
+      showMessage("info", "Радужный режим активирован!")
       return
     }
 
-    showMessage("❌ Неверный промокод. Попробуйте еще раз.")
-  }, [promoCode, showMessage, isAdminAuthenticated])
+    showMessage("error", "Неверный промокод. Попробуйте ещё раз.")
+  }, [promoCode, isAdmin, setPlan, showMessage])
 
-  const handleAdminSubmit = useCallback(() => {
-    if (adminCode.trim().toLowerCase() === "ultra1488") {
-      setIsAdminAuthenticated(true)
-      setShowUltraPlan(true)
-      localStorage.setItem("retroflixAdmin", "true")
-      showMessage("🔓 Админ-панель активирована!")
-      setShowAdminModal(false)
-      setAdminCode("")
-    } else {
-      showMessage("❌ Неверный пароль администратора.")
-    }
-  }, [adminCode, showMessage])
-
-  const handleKeyPress = useCallback(
+  const submitAdmin = useCallback(
     (e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault()
-        activateCode()
+      e.preventDefault()
+      if (adminPassword.trim().toLowerCase() === ADMIN_PASSWORD) {
+        writeStored(KEYS.admin, "true")
+        setShowAdminModal(false)
+        setAdminPassword("")
+        setAdminError("")
+        showMessage("info", "Режим администратора включён.")
+      } else {
+        setAdminError("Неверный пароль администратора.")
       }
     },
-    [activateCode],
+    [adminPassword, showMessage],
   )
 
-  const handlePromoCodeChange = useCallback((e) => {
-    const value = e.target.value.toUpperCase().replace(/[^A-Z0-9\s]/g, "")
-    setPromoCode(value)
-  }, [])
+  const pickCode = useCallback((code) => setPromoCode(code), [])
 
-  const copyPromoCode = useCallback(
-    (code) => {
-      setPromoCode(code)
-      showMessage(`📋 Промокод ${code} скопирован`)
-    },
-    [showMessage],
-  )
-
-  const handleClickerClick = useCallback(() => {
-    const newCount = clickCount + 1
-    setClickCount(newCount)
-    localStorage.setItem("retroflixClickCount", newCount.toString())
-  }, [clickCount])
-
-  if (isLoading) {
-    return <LoadingSpinner type="subscription" isDarkTheme={isDarkTheme} message="Загрузка подписок" />
-  }
-
-  const containerClass = isRainbow
-    ? "min-h-screen bg-gradient-to-br from-red-400 via-yellow-400 via-green-400 via-blue-400 to-purple-400 animate-pulse"
-    : `min-h-screen transition-colors duration-300 ${isDarkTheme ? "bg-gray-900 text-gray-100" : "bg-gray-50 text-gray-900"}`
-
-  // Определяем какие планы показывать
-  const visiblePlans = showUltraPlan
-    ? subscriptionPlans
-    : Object.fromEntries(Object.entries(subscriptionPlans).filter(([key]) => key !== "ultra"))
+  const showUltra = isAdmin || currentPlan === "ultra"
+  const visiblePlans = Object.entries(subscriptionPlans).filter(([key]) => key !== "ultra" || showUltra)
+  const current = subscriptionPlans[currentPlan] || subscriptionPlans.basic
+  const CurrentIcon = current.icon
+  const MessageIcon = message ? MESSAGE_STYLES[message.type].icon : null
 
   return (
-    <div className={containerClass}>
-      {/* Кликер в правом верхнем углу */}
-      {showClicker && (
-        <div className="fixed top-4 right-16 sm:right-20 z-30 flex items-center gap-2">
-          <div
-            className={`px-3 py-1 rounded-full text-sm font-bold shadow-lg ${
-              isDarkTheme && !isRainbow ? "bg-gray-800 text-white" : "bg-white text-gray-900"
-            }`}
-          >
-            {clickCount}
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mb-8 text-center">
+          <h1 className="inline-flex items-center gap-3 text-3xl sm:text-4xl">
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/15 text-primary">
+              <Gem className="h-6 w-6" aria-hidden="true" />
+            </span>
+            Подписки
+            {isAdmin && (
+              <span className="rounded-full bg-primary px-2.5 py-1 font-sans text-xs font-bold uppercase tracking-wider text-primary-foreground">
+                Admin
+              </span>
+            )}
+          </h1>
+          <p className="mt-2 text-muted-foreground">Выберите подходящий план для просмотра</p>
+        </div>
+
+        {/* Текущая подписка */}
+        <div
+          className="mb-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-primary/50 bg-primary/10 p-5 sm:flex-row sm:p-6"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="flex items-center gap-4">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/30">
+              <CurrentIcon className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Текущая подписка</p>
+              <p className="font-display text-3xl">{hydrated ? current.name : "…"}</p>
+            </div>
           </div>
-          <button
-            onClick={handleClickerClick}
-            className="w-10 h-10 bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-400 hover:to-blue-400 text-white rounded-full shadow-lg transition-all duration-300 hover:scale-110 flex items-center justify-center text-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-            aria-label="Кликер"
-            type="button"
+          <p className="text-lg font-bold text-primary">{hydrated ? current.price : ""}</p>
+        </div>
+
+        {/* Тарифы */}
+        <div className={`mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 ${showUltra ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+          {visiblePlans.map(([key, plan]) => {
+            const Icon = plan.icon
+            const active = hydrated && currentPlan === key
+            return (
+              <article
+                key={key}
+                aria-labelledby={`plan-${key}-title`}
+                className={`relative flex flex-col rounded-2xl border bg-card p-6 transition-all duration-300 ${
+                  active ? "border-primary shadow-xl shadow-primary/15" : "border-border hover:border-primary/50"
+                }`}
+              >
+                {active && (
+                  <span className="absolute -top-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">
+                    <Check className="h-3 w-3" aria-hidden="true" />
+                    Активна
+                  </span>
+                )}
+                <span
+                  className={`mb-4 flex h-12 w-12 items-center justify-center rounded-xl ${
+                    key === "ultra" ? "bg-accent text-accent-foreground" : "bg-primary/15 text-primary"
+                  }`}
+                >
+                  <Icon className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <h2 id={`plan-${key}-title`} className="text-2xl">
+                  {plan.name}
+                </h2>
+                <p className="mt-1 text-xl font-bold text-primary">{plan.price}</p>
+                <ul className="mt-5 space-y-2.5 text-sm">
+                  {plan.features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            )
+          })}
+        </div>
+
+        {/* Промокод */}
+        <section aria-labelledby="promo-title" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <h2 id="promo-title" className="mb-4 text-2xl">
+            Активировать промокод
+          </h2>
+
+          <form
+            className="flex flex-col gap-3 sm:flex-row"
+            onSubmit={(e) => {
+              e.preventDefault()
+              activateCode()
+            }}
           >
-            +
+            <label htmlFor="promo-code" className="sr-only">
+              Промокод
+            </label>
+            <input
+              id="promo-code"
+              type="text"
+              value={promoCode}
+              onChange={(e) => setPromoCode(e.target.value.toUpperCase().replace(/[^A-Z0-9\s]/g, ""))}
+              placeholder="Введите промокод"
+              maxLength={20}
+              autoComplete="off"
+              className="h-12 flex-1 rounded-full border border-border bg-background px-5 font-mono text-sm tracking-wider placeholder:font-sans placeholder:tracking-normal placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+            />
+            <button
+              type="submit"
+              disabled={!promoCode.trim()}
+              className="h-12 rounded-full bg-primary px-7 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:hover:scale-100"
+            >
+              Активировать
+            </button>
+          </form>
+
+          <div className="mt-4 min-h-[3rem]" role="status" aria-live="polite">
+            {message && (
+              <p
+                className={`animate-fade-in flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold ${MESSAGE_STYLES[message.type].className}`}
+              >
+                <MessageIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                {message.text}
+              </p>
+            )}
+          </div>
+
+          <div className="rounded-xl bg-muted/60 p-4">
+            <h3 className="mb-3 font-sans text-sm font-bold">{isAdmin ? "Доступные промокоды" : "Тестовые промокоды"}</h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {Object.entries(subscriptionCodes).map(([code, planKey]) => (
+                <CodeChip key={code} code={code} hint={`Подписка ${subscriptionPlans[planKey].name}`} onPick={pickCode} />
+              ))}
+              {isAdmin &&
+                Object.entries(adminCodes).map(([code, planKey]) => (
+                  <CodeChip
+                    key={code}
+                    code={code}
+                    hint={`Подписка ${subscriptionPlans[planKey].name} (VIP)`}
+                    onPick={pickCode}
+                  />
+                ))}
+              {isAdmin && <CodeChip code="I AM ABSALUTE" hint="Радужный режим" onPick={pickCode} />}
+              {isAdmin && <CodeChip code="START DOING IT" hint="Кликер" onPick={pickCode} />}
+            </div>
+          </div>
+        </section>
+
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          {!isAdmin ? (
+            <button
+              type="button"
+              onClick={() => setShowAdminModal(true)}
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-5 text-sm font-semibold text-muted-foreground transition-colors hover:border-accent hover:text-accent"
+            >
+              <KeyRound className="h-4 w-4" aria-hidden="true" />
+              Администратор
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => writeStored(KEYS.admin, null)}
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-5 text-sm font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+            >
+              <KeyRound className="h-4 w-4" aria-hidden="true" />
+              Выйти из режима администратора
+            </button>
+          )}
+          {isRainbow && (
+            <button
+              type="button"
+              onClick={() => writeStored(KEYS.rainbow, null)}
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-5 text-sm font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+              Выключить радужный режим
+            </button>
+          )}
+          {showClicker && (
+            <button
+              type="button"
+              onClick={() => writeStored(KEYS.clicker, null)}
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-5 text-sm font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+              Убрать кликер
+            </button>
+          )}
+        </div>
+      </main>
+
+      <Footer />
+
+      {/* Пасхалка: кликер */}
+      {showClicker && (
+        <div className="fixed bottom-5 left-5 z-30 flex items-center gap-2 rounded-full border border-border bg-card py-1.5 pl-4 pr-1.5 shadow-xl">
+          <span className="min-w-[2ch] text-center text-sm font-bold tabular-nums" aria-live="polite">
+            {clickCount}
+          </span>
+          <button
+            type="button"
+            onClick={() => writeStored(KEYS.clickCount, String(clickCount + 1))}
+            aria-label="Кликер: прибавить один"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform duration-150 hover:scale-110 active:scale-90"
+          >
+            <Plus className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       )}
 
-      <header
-        className={`p-4 sm:p-5 text-center sticky top-0 z-10 transition-colors duration-300 shadow-lg ${
-          isRainbow
-            ? "bg-gradient-to-r from-red-500 via-yellow-500 to-purple-500"
-            : isDarkTheme
-              ? "bg-black text-gray-100"
-              : "bg-white text-gray-900"
-        }`}
-      >
-        <Link
-          href="/catalog"
-          className="inline-flex items-center gap-2 text-lg sm:text-xl lg:text-2xl font-bold tracking-wider hover:text-red-500 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 rounded-lg px-2 py-1"
-        >
-          <span className="text-xl sm:text-2xl" aria-hidden="true">
-            ←
-          </span>
-          <span>RetroFlix</span>
-        </Link>
-      </header>
-
-      <main className="p-4 sm:p-5 lg:p-6 max-w-7xl mx-auto">
-        <div className="text-center mb-6 sm:mb-8">
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-2 flex items-center justify-center gap-2">
-            <span className="text-2xl sm:text-3xl" aria-hidden="true">
-              💎
-            </span>
-            <span>Подписки</span>
-            {isAdminAuthenticated && (
-              <span className="text-lg bg-red-500 text-white px-2 py-1 rounded-full text-sm">ADMIN</span>
-            )}
-          </h1>
-          <p
-            className={`text-sm sm:text-base ${
-              isDarkTheme && !isRainbow ? "text-gray-400" : isRainbow ? "text-white" : "text-gray-600"
-            }`}
-          >
-            Выберите подходящий план для просмотра
-          </p>
-        </div>
-
-        <div
-          className={`mb-6 sm:mb-8 p-4 sm:p-6 rounded-lg sm:rounded-xl border-2 border-red-500 text-center ${
-            isRainbow ? "bg-white/20 backdrop-blur-sm" : isDarkTheme ? "bg-red-500/10" : "bg-red-50"
-          }`}
-          role="status"
-          aria-live="polite"
-        >
-          <h2 className="text-lg sm:text-xl font-bold mb-2 sm:mb-3">Текущая подписка</h2>
-          <div className="flex items-center justify-center gap-2 sm:gap-3">
-            <span className="text-2xl sm:text-3xl" aria-hidden="true">
-              {subscriptionPlans[currentPlan]?.icon || "🆓"}
-            </span>
-            <span className="text-xl sm:text-2xl lg:text-3xl font-bold text-red-500">
-              {subscriptionPlans[currentPlan]?.name || "Basic"}
-            </span>
-          </div>
-          <p
-            className={`text-sm sm:text-base mt-2 ${
-              isDarkTheme && !isRainbow ? "text-gray-300" : isRainbow ? "text-white" : "text-gray-600"
-            }`}
-          >
-            {subscriptionPlans[currentPlan]?.price || "Бесплатно"}
-          </p>
-        </div>
-
-        <div
-          className={`grid grid-cols-1 sm:grid-cols-2 ${showUltraPlan ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-4 sm:gap-6 mb-6 sm:mb-8`}
-        >
-          {Object.entries(visiblePlans).map(([key, plan]) => (
-            <div
-              key={key}
-              className={`p-4 sm:p-6 rounded-lg sm:rounded-xl border-2 transition-all duration-300 ${
-                currentPlan === key
-                  ? "border-red-500 bg-red-500/10 scale-105"
-                  : isRainbow
-                    ? "border-white/50 bg-white/10 backdrop-blur-sm hover:bg-white/20"
-                    : isDarkTheme
-                      ? "border-gray-600 bg-gray-800 hover:border-gray-500"
-                      : "border-gray-300 bg-white hover:border-gray-400 shadow-md"
-              } ${key === "ultra" ? "ring-2 ring-yellow-400 ring-opacity-50" : ""}`}
-              role="article"
-              aria-labelledby={`plan-${key}-title`}
-            >
-              <div className="text-center mb-4">
-                <div
-                  className={`w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-3 rounded-full bg-gradient-to-r ${plan.color} flex items-center justify-center text-white text-xl sm:text-2xl shadow-lg ${key === "ultra" ? "animate-pulse" : ""}`}
-                  aria-hidden="true"
-                >
-                  {plan.icon}
-                </div>
-                <h3 id={`plan-${key}-title`} className="text-lg sm:text-xl font-bold mb-1">
-                  {plan.name}
-                  {key === "ultra" && <span className="text-xs bg-yellow-500 text-black px-1 rounded ml-1">VIP</span>}
-                </h3>
-                <p className="text-xl sm:text-2xl font-bold text-red-500 mb-2">{plan.price}</p>
-                {currentPlan === key && (
-                  <div className="inline-flex items-center gap-1 px-2 py-1 bg-green-500 text-white text-xs rounded-full">
-                    <span aria-hidden="true">✓</span>
-                    <span>Активна</span>
-                  </div>
-                )}
-              </div>
-
-              <ul className="space-y-2 sm:space-y-3" role="list">
-                {plan.features.map((feature, index) => (
-                  <li key={index} className="flex items-start gap-2 text-sm sm:text-base">
-                    <span className="text-green-500 mt-0.5 flex-shrink-0" aria-hidden="true">
-                      ✓
-                    </span>
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-
-        <div
-          className={`p-4 sm:p-6 rounded-lg sm:rounded-xl transition-colors duration-300 mb-6 ${
-            isRainbow
-              ? "bg-white/20 backdrop-blur-sm border border-white/30"
-              : isDarkTheme
-                ? "bg-gray-800"
-                : "bg-white border border-gray-300 shadow-md"
-          }`}
-        >
-          <h2 className="text-lg sm:text-xl font-bold mb-4 text-center sm:text-left">Активировать промокод</h2>
-
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-4">
-            <div className="flex-1">
-              <label htmlFor="promo-code" className="sr-only">
-                Промокод
-              </label>
-              <input
-                id="promo-code"
-                type="text"
-                value={promoCode}
-                onChange={handlePromoCodeChange}
-                onKeyPress={handleKeyPress}
-                placeholder="Введите промокод"
-                maxLength={20}
-                className={`w-full px-4 py-3 sm:py-2 rounded-lg border text-sm sm:text-base transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-red-500 ${
-                  isRainbow
-                    ? "bg-white/20 border-white/30 text-white placeholder-white/70 backdrop-blur-sm"
-                    : isDarkTheme
-                      ? "bg-gray-700 border-gray-600 text-white placeholder-gray-400"
-                      : "bg-white border-gray-300 text-gray-900 placeholder-gray-500"
-                }`}
-                aria-describedby="promo-code-help"
-              />
-              <div id="promo-code-help" className="sr-only">
-                Введите промокод для активации подписки
-              </div>
-            </div>
-            <button
-              onClick={activateCode}
-              disabled={!promoCode.trim()}
-              className={`px-6 py-3 sm:py-2 rounded-lg transition-colors duration-300 font-medium text-sm sm:text-base whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 ${
-                !promoCode.trim()
-                  ? "bg-gray-400 cursor-not-allowed text-gray-200"
-                  : "bg-red-600 hover:bg-red-500 text-white shadow-lg"
-              }`}
-              type="button"
-            >
-              Активировать
-            </button>
-          </div>
-
-          {message && (
-            <div
-              className={`text-center font-bold mb-4 p-3 rounded-lg transition-all duration-300 ${
-                message.includes("✅") || message.includes("🚀")
-                  ? "text-green-600 bg-green-100 dark:bg-green-900/30"
-                  : message.includes("📋") || message.includes("🔓")
-                    ? "text-blue-600 bg-blue-100 dark:bg-blue-900/30"
-                    : message.includes("🎮") || message.includes("🌈")
-                      ? "text-purple-600 bg-purple-100 dark:bg-purple-900/30"
-                      : "text-red-500 bg-red-100 dark:bg-red-900/30"
-              }`}
-              role="status"
-              aria-live="polite"
-            >
-              {message}
-            </div>
-          )}
-
-          <div
-            className={`p-4 rounded-lg ${
-              isRainbow ? "bg-white/10 backdrop-blur-sm" : isDarkTheme ? "bg-blue-500/10" : "bg-blue-50"
-            }`}
-          >
-            <h3 className="font-bold mb-3 text-center sm:text-left text-sm sm:text-base">
-              {isAdminAuthenticated ? "Доступные промокоды:" : "Тестовые промокоды:"}
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 text-xs sm:text-sm">
-              {/* Обычные промокоды */}
-              {Object.entries(subscriptionCodes).map(([code, planKey]) => (
-                <div key={code} className="text-center sm:text-left">
-                  <button
-                    onClick={() => copyPromoCode(code)}
-                    className={`w-full px-2 py-1 rounded font-mono cursor-pointer hover:bg-opacity-80 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                      isRainbow
-                        ? "bg-white/20 hover:bg-white/30 backdrop-blur-sm"
-                        : isDarkTheme
-                          ? "bg-gray-600 hover:bg-gray-500"
-                          : "bg-gray-200 hover:bg-gray-300"
-                    }`}
-                    title="Нажмите чтобы скопировать"
-                    type="button"
-                  >
-                    {code}
-                  </button>
-                  <p
-                    className={`mt-1 ${
-                      isDarkTheme && !isRainbow ? "text-gray-400" : isRainbow ? "text-white/80" : "text-gray-600"
-                    }`}
-                  >
-                    {subscriptionPlans[planKey]?.name || "Unknown"} подписка
-                  </p>
-                </div>
-              ))}
-
-              {/* Админ промокоды (только для авторизованных админов) */}
-              {isAdminAuthenticated &&
-                Object.entries(adminCodes).map(([code, planKey]) => (
-                  <div key={code} className="text-center sm:text-left">
-                    <button
-                      onClick={() => copyPromoCode(code)}
-                      className={`w-full px-2 py-1 rounded font-mono cursor-pointer hover:bg-opacity-80 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-yellow-500 border border-yellow-400 ${
-                        isRainbow
-                          ? "bg-yellow-400/20 hover:bg-yellow-400/30 backdrop-blur-sm"
-                          : isDarkTheme
-                            ? "bg-yellow-600/20 hover:bg-yellow-600/30"
-                            : "bg-yellow-200 hover:bg-yellow-300"
-                      }`}
-                      title="Админ промокод - нажмите чтобы скопировать"
-                      type="button"
-                    >
-                      {code}
-                    </button>
-                    <p
-                      className={`mt-1 text-yellow-500 font-bold ${
-                        isDarkTheme && !isRainbow
-                          ? "text-yellow-400"
-                          : isRainbow
-                            ? "text-yellow-200"
-                            : "text-yellow-600"
-                      }`}
-                    >
-                      {subscriptionPlans[planKey]?.name || "Unknown"} подписка (VIP)
-                    </p>
-                  </div>
-                ))}
-            </div>
-
-            {/* Секретные промокоды (только для админов) */}
-            {isAdminAuthenticated && (
-              <div className="mt-4 pt-4 border-t border-gray-400">
-                <h4 className="font-bold mb-2 text-purple-500">Секретные промокоды:</h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  <div>
-                    <button
-                      onClick={() => copyPromoCode("I AM ABSALUTE")}
-                      className="w-full px-2 py-1 rounded font-mono bg-purple-600/20 hover:bg-purple-600/30 border border-purple-400"
-                      type="button"
-                    >
-                      I AM ABSALUTE
-                    </button>
-                    <p className="mt-1 text-purple-400">Радужный режим</p>
-                  </div>
-                  <div>
-                    <button
-                      onClick={() => copyPromoCode("START DOING IT")}
-                      className="w-full px-2 py-1 rounded font-mono bg-green-600/20 hover:bg-green-600/30 border border-green-400"
-                      type="button"
-                    >
-                      START DOING IT
-                    </button>
-                    <p className="mt-1 text-green-400">Кликер</p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Кнопка администратора */}
-        {!isAdminAuthenticated && (
-          <div className="text-center">
-            <button
-              onClick={() => setShowAdminModal(true)}
-              className="px-6 py-3 bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-400 hover:to-orange-400 text-white rounded-lg font-medium transition-colors duration-300 shadow-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2"
-              type="button"
-            >
-              🔐 Администратор
-            </button>
-          </div>
-        )}
-      </main>
-
-      {/* Модальное окно администратора */}
+      {/* Вход администратора */}
       {showAdminModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div
-            className={`w-full max-w-md p-6 rounded-xl shadow-2xl ${
-              isRainbow ? "bg-white/90 backdrop-blur-sm" : isDarkTheme ? "bg-gray-800" : "bg-white"
-            }`}
+        <div
+          className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowAdminModal(false)
+          }}
+        >
+          <form
+            onSubmit={submitAdmin}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-title"
+            className="animate-slide-up w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl"
           >
-            <h3 className="text-xl font-bold mb-4 text-center">Пароль администратора</h3>
+            <h2 id="admin-title" className="mb-4 flex items-center gap-2 text-2xl">
+              <KeyRound className="h-5 w-5 text-accent" aria-hidden="true" />
+              Пароль администратора
+            </h2>
             <input
               type="password"
-              value={adminCode}
-              onChange={(e) => setAdminCode(e.target.value)}
+              value={adminPassword}
+              onChange={(e) => {
+                setAdminPassword(e.target.value)
+                setAdminError("")
+              }}
               placeholder="Введите пароль"
-              className={`w-full px-4 py-3 rounded-lg border mb-4 focus:outline-none focus:ring-2 focus:ring-yellow-500 transition-colors duration-300 ${
-                isRainbow
-                  ? "bg-white/50 border-gray-300"
-                  : isDarkTheme
-                    ? "bg-gray-700 border-gray-600 text-white placeholder-gray-400"
-                    : "bg-white border-gray-300 placeholder-gray-500"
-              }`}
-              onKeyPress={(e) => e.key === "Enter" && handleAdminSubmit()}
+              aria-label="Пароль администратора"
+              aria-invalid={Boolean(adminError)}
+              autoFocus
+              className="h-12 w-full rounded-full border border-border bg-background px-5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
             />
-            <div className="flex gap-3">
+            <p className="mt-2 min-h-[1.25rem] text-sm text-destructive" role="alert">
+              {adminError}
+            </p>
+            <div className="mt-3 flex gap-3">
               <button
-                onClick={handleAdminSubmit}
-                className="flex-1 bg-green-600 hover:bg-green-500 text-white py-2 rounded-lg transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-green-500"
-                type="button"
+                type="submit"
+                className="h-11 flex-1 rounded-full bg-primary text-sm font-bold text-primary-foreground transition-transform duration-200 hover:scale-[1.02] active:scale-95"
               >
                 Подтвердить
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setShowAdminModal(false)
-                  setAdminCode("")
+                  setAdminPassword("")
+                  setAdminError("")
                 }}
-                className="flex-1 bg-gray-600 hover:bg-gray-500 text-white py-2 rounded-lg transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-gray-500"
-                type="button"
+                className="h-11 flex-1 rounded-full border border-border text-sm font-bold transition-colors hover:bg-muted"
               >
                 Отмена
               </button>
             </div>
-          </div>
+          </form>
         </div>
       )}
 
-      {/* Модальное окно с секретным изображением */}
+      {/* Пасхалка: секретное изображение */}
       {showSecretModal && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-          <div className="relative max-w-4xl w-full">
+        <div
+          className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowSecretModal(false)
+          }}
+        >
+          <div role="dialog" aria-modal="true" aria-label="Секретное изображение" className="relative w-full max-w-4xl">
             <button
-              onClick={() => setShowSecretModal(false)}
-              className="absolute -top-12 right-0 text-white text-3xl hover:text-red-500 transition-colors duration-300 z-10 focus:outline-none focus:ring-2 focus:ring-red-500 rounded-full w-10 h-10 flex items-center justify-center bg-black/50"
               type="button"
+              onClick={() => setShowSecretModal(false)}
               aria-label="Закрыть"
+              autoFocus
+              className="absolute -top-12 right-0 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-primary"
             >
-              ×
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
-            <div className="bg-white rounded-xl overflow-hidden shadow-2xl">
+            <div className="overflow-hidden rounded-2xl bg-white shadow-2xl">
               <img
                 src="/secret-easter-egg.png"
                 alt="Секретное изображение"
-                className="w-full h-auto max-h-[80vh] object-contain"
+                className="max-h-[80vh] w-full object-contain"
                 onError={(e) => {
-                  e.target.src = "/hidden-easter-egg.png"
+                  // Подменяем картинку только один раз, чтобы не зациклиться
+                  if (!e.currentTarget.dataset.fallback) {
+                    e.currentTarget.dataset.fallback = "true"
+                    e.currentTarget.src = "/hidden-easter-egg.png"
+                  }
                 }}
               />
             </div>

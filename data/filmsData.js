@@ -13,7 +13,7 @@ export const filmsData = {
       description: "Новаторский фильм Орсона Уэллса 1941 года.",
       rating: 4.9,
       img: "https://avatars.mds.yandex.net/get-kinopoisk-image/10853012/8d2690d8-9a2e-4f9e-952e-cbed93ab0879/600x900",
-      trailer: "https://youtu.be/J1wO8hgB0go?si=gCqCnEPG8Vdva6Ro",
+      trailer: "https://www.youtube.com/embed/8dxh3lwdOFw",
       isPro: false, // Доступно для всех
     },
     {
@@ -44,7 +44,7 @@ export const filmsData = {
       title: "Головокружение",
       description: "Психологический триллер Альфреда Хичкока 1958 года.",
       rating: 4.4,
-      img: "https://avatars.mds.yandex.net/get-kinopoisk-image/4303601/c4674483-78a6-49cb-aa6f-bbc3859884e4/220x330",
+      img: "https://avatars.mds.yandex.net/get-kinopoisk-image/4303601/c4674483-78a6-49cb-aa6f-bbc3859884e4/600x900",
       trailer: "https://youtu.be/BqpfhXwsrQU?si=-05QjVsCvwFSqpvG",
       isPro: true, // Только для PRO
     },
@@ -76,7 +76,7 @@ export const filmsData = {
       title: "Лоуренс Аравийский",
       description: "Эпический фильм Дэвида Лина 1962 года.",
       rating: 4.8,
-      img: "https://avatars.mds.yandex.net/get-kinopoisk-image/1946459/93a7d106-6014-453a-9278-9d2fd7d42dc5/150x225",
+      img: "https://avatars.mds.yandex.net/get-kinopoisk-image/1946459/93a7d106-6014-453a-9278-9d2fd7d42dc5/600x900",
       trailer: "https://youtu.be/7E8vtlpc55c?si=T00uMFRjySwJ7jtj",
       isPro: true, // Только для PRO
     },
@@ -93,7 +93,7 @@ export const filmsData = {
       description: "Продолжение легендарной саги 1974 года.",
       rating: 4.9,
       img: "https://upload.wikimedia.org/wikipedia/en/0/03/Godfather_part_ii.jpg",
-      trailer: "https://www.youtube.com/embed/9O1Iy9mag_4",
+      trailer: "https://www.youtube.com/embed/tF_v4ZZkQWE",
       isPro: true, // Только для PRO
     },
     {
@@ -117,7 +117,7 @@ export const filmsData = {
       description: "Нео-нуар Романа Полански 1974 года.",
       rating: 4.7,
       img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTH_CAHsmNgQw4aKkZhFDnEGeO-lQ8XKV_q2w&s",
-      trailer: "https://youtu.be/4g0_oU7DnAA?si=TkQX7scndaZ6FwWx",
+      trailer: "https://www.youtube.com/embed/p39LFdGI-YA",
       isPro: true, // Только для PRO
     },
     {
@@ -174,7 +174,7 @@ export const filmsData = {
       title: "Я люблю Люси",
       description: "Классическая американская комедия 1951-1957 гг.",
       rating: 4.5,
-      img: "https://wiki.kuklopedia.ru/images/thumb/0/00/%D0%AF%D0%9B%D0%9B_01.jpg/300px-%D0%AF%D0%9B%D0%9B_01.jpg",
+      img: "",
       trailer: "https://youtu.be/6_4fwv6HUjQ?si=3PiAFdkTG-otIjQl",
       isPro: false,
     },
@@ -246,7 +246,7 @@ export const filmsData = {
       title: "Бонанза",
       description: "Вестерн о семье Картрайт 1959-1973 гг.",
       rating: 4.3,
-      img: "https://www.kino-teatr.ru/movie/posters/big/8/3/29238.jpg",
+      img: "",
       trailer: "https://youtu.be/_sHwshuYDrc?si=jTzGzwJGLDqf5xMc",
       isPro: false,
     },
@@ -278,7 +278,7 @@ export const filmsData = {
       title: "Оставь это Биверу",
       description: "Семейная комедия 1957-1963 гг.",
       rating: 4.2,
-      img: "https://avatars.mds.yandex.net/get-kinopoisk-image/1704946/6af273bc-733c-49d2-8678-9374722ed839/150x225",
+      img: "https://avatars.mds.yandex.net/get-kinopoisk-image/1704946/6af273bc-733c-49d2-8678-9374722ed839/600x900",
       trailer: "https://youtu.be/VjEWobbHO5Y?si=5dHXtFNJrC8FKS7W",
       isPro: false,
     },
@@ -290,7 +290,7 @@ export const filmsData = {
       description: "Классические мультфильмы о коте и мышонке.",
       rating: 4.9,
       img: "https://static.hdrezka.ac/i/2013/6/15/ted38dc9fa965dy22q13u.jpg",
-      trailer: "https://www.youtube.com/embed/tznVdmzAXgw",
+      trailer: "https://www.youtube.com/embed/w3Wluvzoggg",
       isPro: false,
     },
     {
@@ -306,14 +306,14 @@ export const filmsData = {
       description: "Мультфильмы о моряке Попае 1930-1950 гг.",
       rating: 4.2,
       img: "https://avatars.mds.yandex.net/get-kinopoisk-image/1898899/31cf298b-9129-4540-b67d-0a5db97ffdcf/600x900",
-      trailer: "https://www.youtube.com/embed/I0grFFAxySk",
+      trailer: "https://www.youtube.com/embed/yZi5plJeLYY",
       isPro: false,
     },
     {
       title: "Флинтстоуны",
       description: "Семейный мультсериал о каменном веке.",
       rating: 4.4,
-      img: "https://avatars.mds.yandex.net/get-kinopoisk-image/1898899/72a7bc14-f01f-4b8f-b55d-5deef348d231/220x330",
+      img: "https://avatars.mds.yandex.net/get-kinopoisk-image/1898899/72a7bc14-f01f-4b8f-b55d-5deef348d231/600x900",
       trailer: "https://www.youtube.com/embed/qpGx4foRdPw",
       isPro: true, // Только для PRO
     },
@@ -321,8 +321,8 @@ export const filmsData = {
       title: "Дональд Дак",
       description: "Классические мультфильмы Disney с Дональдом Даком.",
       rating: 4.5,
-      img: "https://static.koro.life/uploads/pics/06/70/650.jpg",
-      trailer: "https://www.youtube.com/embed/R4H0bWKTMjU",
+      img: "",
+      trailer: "https://www.youtube.com/embed/rg3FLwW0a18",
       isPro: false,
     },
     {
@@ -330,7 +330,7 @@ export const filmsData = {
       description: "Классические мультфильмы Disney с Микки Маусом.",
       rating: 4.8,
       img: "https://i.pinimg.com/736x/da/cd/56/dacd566103a94de577004b295a96e56a.jpg",
-      trailer: "https://www.youtube.com/embed/BB8j_4pOjl0",
+      trailer: "https://www.youtube.com/embed/AtTTmX9Y-Ic",
       isPro: false,
     },
     {
@@ -361,7 +361,7 @@ export const filmsData = {
       title: "Спиди Гонсалес",
       description: "Мультфильмы о самой быстрой мыши Мексики.",
       rating: 4.2,
-      img: "https://www.kino-teatr.ru/movie/posters/big/0/1/162510.jpg",
+      img: "",
       trailer: "https://www.youtube.com/embed/wYi_hq2p1Ac",
       isPro: false,
     },
@@ -369,7 +369,7 @@ export const filmsData = {
       title: "Твити и Сильвестр",
       description: "Мультфильмы о канарейке и коте.",
       rating: 4.6,
-      img: "https://avatars.mds.yandex.net/get-kinopoisk-image/1629390/9067bad0-e67d-4828-ab0e-91d087dbb742/220x330",
+      img: "https://avatars.mds.yandex.net/get-kinopoisk-image/1629390/9067bad0-e67d-4828-ab0e-91d087dbb742/600x900",
       trailer: "https://www.youtube.com/embed/aNddW2xmZp8",
       isPro: false,
     },
@@ -377,7 +377,7 @@ export const filmsData = {
       title: "Марвин Марсианин",
       description: "Мультфильмы о марсианине, желающем взорвать Землю.",
       rating: 4.0,
-      img: "https://www.kino-teatr.ru/movie/posters/big/8/9/198598.jpg",
+      img: "",
       trailer: "https://www.youtube.com/embed/t9wmWZbr_wQ",
       isPro: false,
     },
@@ -394,7 +394,7 @@ export const filmsData = {
       description: "Мультсериал о голубой собаке-детективе.",
       rating: 4.1,
       img: "https://avatars.mds.yandex.net/get-kinopoisk-image/1777765/58151e24-0f99-494e-a33f-1013694256bd/600x900",
-      trailer: "https://www.youtube.com/embed/EQzONdOlKmw",
+      trailer: "https://www.youtube.com/embed/wSarfAktRNU",
       isPro: false,
     },
     {
@@ -410,7 +410,7 @@ export const filmsData = {
       description: "Семейный мультсериал о будущем.",
       rating: 4.4,
       img: "https://files.itv.uz/uploads/content/poster/2025/04/02//3d8453c40c8c8eaed0953c49c0851bc5-q-700x1002.jpeg",
-      trailer: "https://www.youtube.com/embed/QyXJfUPSQhM",
+      trailer: "https://www.youtube.com/embed/tTq6Tofmo7E",
       isPro: true, // Только для PRO
     },
     {
@@ -425,8 +425,8 @@ export const filmsData = {
       title: "Розовая Пантера",
       description: "Мультсериал о розовой пантере.",
       rating: 4.3,
-      img: "https://www.kino-teatr.ru/movie/poster/169774/163963.jpg",
-      trailer: "https://www.youtube.com/embed/9OPc7MRm4Y8",
+      img: "",
+      trailer: "https://www.youtube.com/embed/E__Qk3h18SY",
       isPro: false,
     },
   ],
@@ -444,7 +444,7 @@ export const filmsData = {
       description: "Документальный сериал Карла Сагана 1980 года.",
       rating: 4.8,
       img: "https://avatars.mds.yandex.net/get-kinopoisk-image/1900788/23d434f7-f2a1-4445-83e1-8128a305c4f0/600x900",
-      trailer: "https://youtu.be/_erVOAbz420?si=ylS8AZ2NvrNmN7Pz",
+      trailer: "https://www.youtube.com/embed/bSxHZPoQ4JQ",
       isPro: false,
     },
     {
@@ -460,7 +460,7 @@ export const filmsData = {
       description: "Документальный сериал о Второй мировой войне.",
       rating: 4.9,
       img: "https://avatars.mds.yandex.net/get-kinopoisk-image/1946459/b617adc7-0a6f-495b-992d-43cf439d1634/600x900",
-      trailer: "https://www.youtube.com/embed/7Xz_AV7JK_g",
+      trailer: "https://www.youtube.com/embed/WuurtsgGOlA",
       isPro: true, // Только для PRO
     },
     {
@@ -476,7 +476,7 @@ export const filmsData = {
       description: "Документальный сериал Дэвида Аттенборо о природе.",
       rating: 4.8,
       img: "https://upload.wikimedia.org/wikipedia/ru/thumb/1/1b/La_vie_sur_terre.jpg/250px-La_vie_sur_terre.jpg",
-      trailer: "https://www.youtube.com/embed/752FTXeqAWE",
+      trailer: "https://www.youtube.com/embed/O3-XgmVTiTw",
       isPro: false,
     },
     {
@@ -484,7 +484,7 @@ export const filmsData = {
       description: "Документальный сериал BBC об океанах.",
       rating: 4.8,
       img: "https://avatars.mds.yandex.net/get-kinopoisk-image/10809116/b068b10e-60d5-48f1-b7ed-60adab151cfe/600x900",
-      trailer: "https://www.youtube.com/embed/8d0YvhYpkJo",
+      trailer: "https://www.youtube.com/embed/wLYCPzdcZtk",
       isPro: false,
     },
     {
@@ -500,7 +500,7 @@ export const filmsData = {
       description: "Документальный сериал об истории США.",
       rating: 4.4,
       img: "https://upload.wikimedia.org/wikipedia/ru/2/2f/Poster_america_%28film%29.jpg",
-      trailer: "https://www.youtube.com/embed/QRG3qOoKLQI",
+      trailer: "https://www.youtube.com/embed/Xl-plami79k",
       isPro: false,
     },
     {
@@ -516,7 +516,7 @@ export const filmsData = {
       description: "Документальный фильм о Роберте Макнамаре.",
       rating: 4.6,
       img: "https://avatars.mds.yandex.net/get-kinopoisk-image/10835644/4a272665-1572-4daa-a512-ac8d67534d76/600x900",
-      trailer: "https://www.youtube.com/embed/nwXF6UdkeI4",
+      trailer: "https://www.youtube.com/embed/k_O7bD8Swxk",
       isPro: true, // Только для PRO
     },
     {
@@ -524,7 +524,7 @@ export const filmsData = {
       description: "Документальный фильм о дикой природе.",
       rating: 4.3,
       img: "https://avatars.mds.yandex.net/get-kinopoisk-image/1599028/b31c7ccd-5ab5-41c4-a9b2-42b5d779db64/600x900",
-      trailer: "https://www.youtube.com/embed/BFkKrmKDNpM",
+      trailer: "https://www.youtube.com/embed/c8aFcHFu8QM",
       isPro: false,
     },
     {
@@ -539,15 +539,15 @@ export const filmsData = {
       title: "Сила кошмаров",
       description: "Документальный сериал о политике страха.",
       rating: 4.4,
-      img: "https://avatars.mds.yandex.net/get-kinopoisk-image/1898899/5321a911-857d-4681-83aa-a1b4f98dfc9a/220x330",
-      trailer: "https://www.youtube.com/embed/dTg4qnyUGxg",
+      img: "https://avatars.mds.yandex.net/get-kinopoisk-image/1898899/5321a911-857d-4681-83aa-a1b4f98dfc9a/600x900",
+      trailer: "https://www.youtube.com/embed/jxBbw13Y3Gc",
       isPro: false,
     },
     {
       title: "Человек с киноаппаратом",
       description: "Экспериментальный документальный фильм 1929 года.",
       rating: 4.7,
-      img: "https://avatars.mds.yandex.net/get-kinopoisk-image/10900341/18c15df5-07f0-40b6-a9a1-c1ad6d1fc60f/220x330",
+      img: "https://avatars.mds.yandex.net/get-kinopoisk-image/10900341/18c15df5-07f0-40b6-a9a1-c1ad6d1fc60f/600x900",
       trailer: "https://youtu.be/Ya77QaKyrBw?si=ywp1S4lK6p3UpOo6",
       isPro: false,
     },

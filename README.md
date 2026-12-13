@@ -27,7 +27,7 @@
 | **React / Next.js** | Core Application Architecture |
 | **Tailwind CSS** | Modern Styling & Retro Aesthetics |
 | **Vercel** | Edge Network Deployment |
-| **Framer Motion** | Cinematic Animations |
+| **Swiper** | Hero Slider & Carousels |
 
 ---
 
